@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexbit Pro - Terminal Controller</title>
+    <style>
+        body { background-color: #0B0E11; color: #EAECEF; font-family: Arial, sans-serif; padding: 20px; margin: 0; }
+        .admin-container { max-width: 1400px; margin: 0 auto; }
+        h2, h3 { color: #FCD535; border-bottom: 2px solid #2B3139; padding-bottom: 8px; }
+        
+        .card { background: #1E2329; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #2B3139; }
+        .grid-triple { display: grid; grid-template-columns: 1fr; gap: 20px; }
+        @media (min-width: 992px) { .grid-triple { grid-template-columns: 1fr 1fr 1fr; } }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #2B3139; font-size: 13px; }
+        th { background: #161A1E; color: #848E9C; }
+        
+        input, select, button { padding: 10px; background: #2B3139; border: 1px solid #474D57; color: white; border-radius: 4px; font-size: 14px; margin-top: 5px; }
+        button { font-weight: bold; cursor: pointer; }
+        .btn-green { background: #0ECB81; border: none; color: white; }
+        .btn-red { background: #F6465D; border: none; color: white; }
+        .btn-yellow { background: #FCD535; border: none; color: #1E2329; }
+        .btn-toggle { padding: 5px 10px; font-size: 12px; margin-right: 5px; }
+        
+        .badge { padding: 3px 6px; border-radius: 4px; font-weight: bold; font-size: 11px; }
+        .badge-win { background: rgba(14, 203, 129, 0.2); color: #0ECB81; }
+        .badge-loss { background: rgba(246, 70, 93, 0.2); color: #F6465D; }
+        .badge-normal { background: rgba(132, 142, 156, 0.2); color: #848E9C; }
+    </style>
+</head>
+<body>
+
+<div class="admin-container">
+    <h2>NEXBIT PRO - MASTER CONTROL PANEL</h2>
+    
+    <div class="card">
+        <h3>User Grid Matrix & Security Feature Locks</h3>
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>User Sync UID</th>
+                    <th>Current Balance</th>
+                    <th>KYC Node</th>
+                    <th>Outcome Engine</th>
+                    <th>Feature Permissions Control</th>
+                    <th>Manual Balance Adjustment</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+
+    <div class="grid-triple">
+        <div class="card">
+            <h3 style="color: #0ECB81;">📥 Inbound Deposits Logs</h3>
+            <table id="depositsTable">
+                <thead>
+                    <tr>
+                        <th>UID</th>
+                        <th>Amount</th>
+                        <th>TxID Hash</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3 style="color: #F6465D;">📤 Outbound Payout Requests</h3>
+            <table id="withdrawsTable">
+                <thead>
+                    <tr>
+                        <th>UID</th>
+                        <th>Amount</th>
+                        <th>Target BEP20 Address</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3 style="color: #FCD535;">🆔 Pending Identity Documents</h3>
+            <table id="kycTable">
+                <thead>
+                    <tr>
+                        <th>UID</th>
+                        <th>Full Name</th>
+                        <th>Doc Type & Number</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function refreshAdminSystem() {
+        fetch('/admin/central-data-logs')
+        .then(res => res.json())
+        .then(data => {
+            // Render Main Users Matrix
+            const userBody = document.querySelector('#usersTable tbody');
+            userBody.innerHTML = '';
+            data.users.forEach(user => {
+                let pnlBadge = user.tradeControlMode === 'Win' ? 'badge-win' : user.tradeControlMode === 'Loss' ? 'badge-loss' : 'badge-normal';
+                
+                let tradeBtnText = user.canTrade ? "⛔ Block Trade" : "✅ Unblock Trade";
+                let tradeBtnClass = user.canTrade ? "btn-red" : "btn-green";
+                
+                let witBtnText = user.canWithdraw ? "⛔ Block Wit" : "✅ Unblock Wit";
+                let witBtnClass = user.canWithdraw ? "btn-red" : "btn-green";
+
+                userBody.innerHTML += `
+                    <tr>
+                        <td><strong style="font-family: monospace; font-size:14px; color:#FCD535;">${user.id}</strong></td>
+                        <td><strong>$${user.walletBalance.toFixed(2)}</strong></td>
+                        <td><span class="badge badge-normal">${user.kycStatus || 'Unverified'}</span></td>
+                        <td><span class="badge ${pnlBadge}">${user.tradeControlMode.toUpperCase()}</span><br>
+                            <select style="padding:4px; font-size:11px; margin-top:5px;" onchange="changeUserEngineMode(${user.id}, this.value)">
+                                <option value="">-- Shift --</option>
+                                <option value="normal">Normal</option>
+                                <option value="Win">Force Profit</option>
+                                <option value="Loss">Force Loss</option>
+                            </select>
+                        </td>
+                        <td>
+                            <button class="${tradeBtnClass} btn-toggle" onclick="togglePermissionNode(${user.id}, 'trade', ${!user.canTrade})">${tradeBtnText}</button>
+                            <button class="${witBtnClass} btn-toggle" onclick="togglePermissionNode(${user.id}, 'withdraw', ${!user.canWithdraw})">${witBtnText}</button>
+                        </td>
+                        <td>
+                            <input type="number" id="bal_${user.id}" placeholder="$ Set balance" style="width: 100px; padding: 4px; font-size:12px;">
+                            <button class="btn-yellow" style="padding: 4px 8px; font-size:12px;" onclick="overrideBalanceSum(${user.id})">Save</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            // Render Incoming Deposits
+            const depBody = document.querySelector('#depositsTable tbody');
+            depBody.innerHTML = '';
+            if(data.pendingDeposits.length === 0) {
+                depBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#848E9C;">No receipts pending.</td></tr>`;
+            } else {
+                data.pendingDeposits.forEach(dep => {
+                    depBody.innerHTML += `
+                        <tr>
+                            <td>${dep.userId}</td>
+                            <td style="color:#0ECB81; font-weight:bold;">$${dep.amount}</td>
+                            <td><small style="font-family:monospace; color:#848E9C; display:block; width:90px; overflow:hidden; text-overflow:ellipsis;">${dep.hash}</small></td>
+                            <td>
+                                <button class="btn-green" style="padding: 3px 6px; font-size:11px;" onclick="fireDepositAction(${dep.id}, 'approve')">✔</button>
+                                <button class="btn-red" style="padding: 3px 6px; font-size:11px;" onclick="fireDepositAction(${dep.id}, 'reject')">✖</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+
+            // Render Withdrawal Requests
+            const witBody = document.querySelector('#withdrawsTable tbody');
+            witBody.innerHTML = '';
+            if(data.withdrawalRequests.length === 0) {
+                witBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#848E9C;">No payout requests.</td></tr>`;
+            } else {
+                data.withdrawalRequests.forEach(wit => {
+                    witBody.innerHTML += `
+                        <tr>
+                            <td>${wit.userId}</td>
+                            <td style="color:#F6465D; font-weight:bold;">$${wit.amount}</td>
+                            <td><small style="font-family:monospace; color:#848E9C; display:block; width:100px; overflow:hidden; text-overflow:ellipsis;">${wit.address}</small></td>
+                            <td>
+                                <button class="btn-green" style="padding: 3px 6px; font-size:11px;" onclick="fireWithdrawAction(${wit.id}, 'approve')">Pay</button>
+                                <button class="btn-red" style="padding: 3px 6px; font-size:11px;" onclick="fireWithdrawAction(${wit.id}, 'reject')">Drop</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+
+            // Render Verification KYC Applications
+            const kycBody = document.querySelector('#kycTable tbody');
+            kycBody.innerHTML = '';
+            if(data.pendingKycs.length === 0) {
+                kycBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#848E9C;">Clean profile logs.</td></tr>`;
+            } else {
+                data.pendingKycs.forEach(kyc => {
+                    kycBody.innerHTML += `
+                        <tr>
+                            <td><b>${kyc.userId}</b></td>
+                            <td>${kyc.name}</td>
+                            <td><small style="color:#848E9C;">${kyc.type}<br><b>${kyc.docNum}</b></small></td>
+                            <td>
+                                <button class="btn-green" style="padding: 3px 6px; font-size:11px; margin-bottom:2px;" onclick="fireKycAction(${kyc.id}, 'approve')">Pass</button><br>
+                                <button class="btn-red" style="padding: 3px 6px; font-size:11px;" onclick="fireKycAction(${kyc.id}, 'reject')">Fail</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+        });
+    }
+
+    function changeUserEngineMode(userId, mode) {
+        if(!mode) return;
+        fetch('/admin/change-mode', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, mode })
+        }).then(res => res.json()).then(data => { refreshAdminSystem(); });
+    }
+
+    function overrideBalanceSum(userId) {
+        const amount = document.getElementById(`bal_${userId}`).value;
+        if(!amount) return alert("Sum value needed!");
+        fetch('/admin/update-balance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, amount })
+        }).then(res => res.json()).then(data => { alert(data.message); refreshAdminSystem(); });
+    }
+
+    function togglePermissionNode(userId, type, allow) {
+        fetch('/admin/toggle-permission', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, type, allow })
+        }).then(res => res.json()).then(data => { refreshAdminSystem(); });
+    }
+
+    function fireDepositAction(depositId, action) {
+        fetch('/admin/action-deposit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ depositId, action })
+        }).then(res => res.json()).then(data => { refreshAdminSystem(); });
+    }
+
+    function fireWithdrawAction(withdrawId, action) {
+        fetch('/admin/action-withdraw', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ withdrawId, action })
+        }).then(res => res.json()).then(data => { refreshAdminSystem(); });
+    }
+
+    function fireKycAction(kycId, action) {
+        fetch('/admin/action-kyc', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ kycId, action })
+        }).then(res => res.json()).then(data => { refreshAdminSystem(); });
+    }
+
+    setInterval(refreshAdminSystem, 2000);
+    refreshAdminSystem();
+</script>
+</body>
+</html>

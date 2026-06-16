@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexbit Pro - Gateway Portal</title>
+    <style>
+        body { background-color: #0B0E11; color: #EAECEF; font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; padding: 15px; box-sizing: border-box; }
+        .auth-card { background: #1E2329; border-radius: 12px; border: 1px solid #474D57; padding: 30px; width: 100%; max-width: 400px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); text-align: center; position: relative; }
+        .logo { font-size: 26px; font-weight: bold; color: #FCD535; margin-bottom: 5px; letter-spacing: 1px; }
+        .subtitle { color: #848E9C; font-size: 13px; margin-bottom: 25px; }
+        
+        .tab-box { display: flex; background: #161A1E; padding: 4px; border-radius: 6px; margin-bottom: 20px; }
+        .tab-btn { flex: 1; padding: 10px; background: transparent; border: none; color: #848E9C; font-weight: bold; cursor: pointer; font-size: 13px; border-radius: 4px; }
+        .tab-btn.active { background: #2B3139; color: white; }
+
+        .input-group { text-align: left; margin-bottom: 15px; }
+        label { font-size: 11px; color: #848E9C; font-weight: bold; display: block; margin-bottom: 5px; }
+        input { background-color: #2B3139; border: 1px solid #474D57; color: white; padding: 12px; border-radius: 6px; font-size: 14px; width: 100%; box-sizing: border-box; outline: none; }
+        input:focus { border-color: #FCD535; }
+
+        .btn-submit { background-color: #FCD535; color: #1E2329; border: none; width: 100%; padding: 14px; font-size: 15px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 10px; transition: transform 0.2s; }
+        .btn-submit:active { transform: scale(0.98); }
+
+        .divider { display: flex; align-items: center; color: #474D57; font-size: 11px; margin: 20px 0; font-weight: bold; }
+        .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #2B3139; margin: 0 10px; }
+
+        .social-btn { display: flex; align-items: center; justify-content: center; gap: 10px; background: #161A1E; border: 1px solid #474D57; color: white; width: 100%; padding: 11px; font-size: 13px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-bottom: 10px; }
+        .social-btn img { width: 18px; height: 18px; }
+        .social-btn:hover { background: #2B3139; }
+
+        /* OTP Block Style Override */
+        #otpContainer { display: none; text-align: center; animation: fadeIn 0.4s ease-in-out; }
+        .otp-input-row { display: flex; justify-content: center; gap: 10px; margin: 20px 0; }
+        .otp-box { width: 45px; height: 45px; font-size: 20px; text-align: center; font-weight: bold; color: #FCD535; background: #161A1E; border: 1px solid #474D57; border-radius: 6px; }
+        .otp-box:focus { border-color: #FCD535; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="auth-card" id="mainAuthCard">
+    <div id="credentialsContainer">
+        <div class="logo">NEXBIT PRO</div>
+        <div class="subtitle">Next-Gen Crypto Futures Gateway</div>
+
+        <div class="tab-box">
+            <button class="tab-btn active" id="emailTab" onclick="switchMethod('email')">Email</button>
+            <button class="tab-btn" id="phoneTab" onclick="switchMethod('phone')">Mobile</button>
+        </div>
+
+        <div class="input-group">
+            <label id="inputLabel">Email Address</label>
+            <input type="text" id="authIdentifier" placeholder="name@example.com">
+        </div>
+
+        <button class="btn-submit" onclick="requestOtpGate()">Request Secure Code</button>
+
+        <div class="divider">OR CONTINUE WITH</div>
+
+        <button class="social-btn" onclick="triggerSocialAuth('google', 'google-account@gmail.com')">
+            <img src="https://cdn-images-1.medium.com/max/1200/1*6dBg1ZQGo9Y7I7T8N3YfXg.png" alt="Google">
+            Continue with Google
+        </button>
+        <button class="social-btn" onclick="triggerSocialAuth('apple', 'apple-secure-id@icloud.com')">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg" style="filter: invert(1);" alt="Apple">
+            Continue with Apple
+        </button>
+    </div>
+
+    <div id="otpContainer">
+        <div class="logo">SECURITY VERIFICATION</div>
+        <div class="subtitle" style="color: #0ECB81;">Enter the 6-digit dynamic OTP secure token sent to you.</div>
+        
+        <div style="font-size: 13px; color: #848E9C;">Target Node: <strong id="targetNodeText" style="color: white;">...</strong></div>
+
+        <div class="otp-input-row">
+            <input type="text" class="otp-box" maxlength="1" onkeyup="moveOtpFocus(this, 1)" id="o1">
+            <input type="text" class="otp-box" maxlength="1" onkeyup="moveOtpFocus(this, 2)" id="o2">
+            <input type="text" class="otp-box" maxlength="1" onkeyup="moveOtpFocus(this, 3)" id="o3">
+            <input type="text" class="otp-box" maxlength="1" onkeyup="moveOtpFocus(this, 4)" id="o4">
+            <input type="text" class="otp-box" maxlength="1" onkeyup="moveOtpFocus(this, 5)" id="o5">
+            <input type="text" class="otp-box" maxlength="1" onkeyup="moveOtpFocus(this, 6)" id="o6">
+        </div>
+
+        <button class="btn-submit" onclick="verifyOtpCodeNode()">Verify & Authorize</button>
+        <p style="font-size: 12px; color: #848E9C; margin-top: 15px; cursor: pointer;" onclick="cancelOtpView()">← Back to options</p>
+    </div>
+</div>
+
+<script>
+    let currentMode = 'email';
+    let savedIdentifier = '';
+    let savedAuthType = '';
+
+    function switchMethod(method) {
+        currentMode = method;
+        const emailTab = document.getElementById('emailTab');
+        const phoneTab = document.getElementById('phoneTab');
+        const label = document.getElementById('inputLabel');
+        const input = document.getElementById('authIdentifier');
+
+        if(method === 'email') {
+            emailTab.classList.add('active');
+            phoneTab.classList.remove('active');
+            label.innerText = "Email Address";
+            input.placeholder = "name@example.com";
+            input.type = "email";
+        } else {
+            phoneTab.classList.add('active');
+            emailTab.classList.remove('active');
+            label.innerText = "Mobile Number";
+            input.placeholder = "+92 300 1234567";
+            input.type = "tel";
+        }
+    }
+
+    // Move to next input box automatically when typing code
+    function moveOtpFocus(current, index) {
+        if (current.value.length >= 1 && index < 6) {
+            document.getElementById(`o${index + 1}`).focus();
+        }
+    }
+
+    function requestOtpGate() {
+        const val = document.getElementById('authIdentifier').value;
+        if(!val) return alert("Please fill the target input field!");
+
+        savedIdentifier = val;
+        savedAuthType = currentMode;
+
+        triggerOtpTransmission(val, currentMode);
+    }
+
+    function triggerSocialAuth(platform, mockIdentity) {
+        savedIdentifier = mockIdentity;
+        savedAuthType = platform;
+        triggerOtpTransmission(mockIdentity, platform);
+    }
+
+    // API Hit to request OTP token
+    function triggerOtpTransmission(identifier, type) {
+        fetch('/api/auth/request-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert(`[NEXBIT OUTBOUND SYSTEM] Security SMS/Email code dispatched!\n👉 Code is: ${data.otp}`);
+            
+            // Switch screen views with animation
+            document.getElementById('credentialsContainer').style.display = 'none';
+            document.getElementById('targetNodeText').innerText = identifier;
+            document.getElementById('otpContainer').style.display = 'block';
+            document.getElementById('o1').focus();
+        });
+    }
+
+    function cancelOtpView() {
+        document.getElementById('otpContainer').style.display = 'none';
+        document.getElementById('credentialsContainer').style.display = 'block';
+    }
+
+    // Verify OTP form backend check
+    function verifyOtpCodeNode() {
+        const otpCode = document.getElementById('o1').value + 
+                        document.getElementById('o2').value + 
+                        document.getElementById('o3').value + 
+                        document.getElementById('o4').value + 
+                        document.getElementById('o5').value + 
+                        document.getElementById('o6').value;
+
+        if(otpCode.length < 6) return alert("Please fill all 6 box digits!");
+
+        fetch('/api/auth/verify-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: savedIdentifier, authType: savedAuthType, otp: otpCode })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                sessionStorage.setItem('nexbit_uid', data.userId);
+                alert("Security Authorization Granted! Redirecting to Core Matrix Terminal.");
+                window.location.href = '/dashboard';
+            } else {
+                alert(data.message);
+                // clear otp fields on failure
+                for(let i=1; i<=6; i++) document.getElementById(`o${i}`).value = '';
+                document.getElementById('o1').focus();
+            }
+        });
+    }
+</script>
+</body>
+</html>

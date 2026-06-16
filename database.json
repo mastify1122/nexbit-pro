@@ -1,0 +1,28 @@
+{
+    "users": [
+        {
+            "id": 11223344,
+            "email": "admin@nexbit.com",
+            "phone": "+923001234567",
+            "walletBalance": 500,
+            "tradeControlMode": "normal",
+            "kycStatus": "Approved",
+            "canTrade": true,
+            "canWithdraw": true
+        },
+        {
+            "id": 55667788,
+            "email": "user@nexbit.com",
+            "phone": "+923117654321",
+            "walletBalance": 1250.5,
+            "tradeControlMode": "Win",
+            "kycStatus": "Pending",
+            "canTrade": true,
+            "canWithdraw": true
+        }
+    ],
+    "trades": [],
+    "pendingDeposits": [],
+    "withdrawalRequests": [],
+    "pendingKycs": []
+}

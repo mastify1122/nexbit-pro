@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexbit - Register & KYC</title>
+    <style>
+        body { background-color: #12161A; color: #FFFFFF; font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        .container { max-width: 500px; margin: 0 auto; background-color: #1E2329; padding: 25px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        h2 { text-align: center; color: #FCD535; margin-bottom: 5px; }
+        p.subtitle { text-align: center; color: #848E9C; font-size: 14px; margin-bottom: 25px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 14px; color: #EAECEF; }
+        input[type="text"], input[type="email"], input[type="password"] { width: 94%; padding: 12px; background-color: #2B3139; border: 1px solid #474D57; color: white; border-radius: 5px; }
+        input[type="file"] { background-color: #2B3139; padding: 10px; width: 94%; border-radius: 5px; border: 1px dashed #474D57; color: #848E9C; cursor: pointer; }
+        .section-title { color: #FCD535; font-size: 16px; margin: 20px 0 10px 0; border-bottom: 1px solid #2B3139; padding-bottom: 5px; }
+        .btn-submit { width: 100%; background-color: #FCD535; color: #12161A; padding: 14px; border: none; border-radius: 5px; font-weight: bold; font-size: 16px; margin-top: 20px; cursor: pointer; }
+        .btn-submit:hover { background-color: #e2bf30; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Create Nexbit Account</h2>
+    <p class="subtitle">Enter real credentials for identity verification</p>
+    
+    <form id="signupForm" onsubmit="handleSignup(event)">
+        <div class="input-group">
+            <label>Full Name</label>
+            <input type="text" id="fullName" required placeholder="John Doe">
+        </div>
+        <div class="input-group">
+            <label>Email Address</label>
+            <input type="email" id="email" required placeholder="name@example.com">
+        </div>
+        <div class="input-group">
+            <label>Mobile Number</label>
+            <input type="text" id="mobile" required placeholder="+923001234567">
+        </div>
+        <div class="input-group">
+            <label>Password</label>
+            <input type="password" id="password" required placeholder="Min 8 characters">
+        </div>
+
+        <div class="section-title">Identity Verification Documents (KYC)</div>
+        
+        <div class="input-group">
+            <label>ID Card / Passport Front Picture</label>
+            <input type="file" id="docFront" required accept="image/*">
+        </div>
+        <div class="input-group">
+            <label>ID Card / Passport Back Picture</label>
+            <input type="file" id="docBack" required accept="image/*">
+        </div>
+        <div class="input-group">
+            <label>Facial Verification Selfie</label>
+            <input type="file" id="selfie" required accept="image/*">
+        </div>
+
+        <button type="submit" class="btn-submit">Submit Application for Approval</button>
+    </form>
+</div>
+
+<script>
+    function handleSignup(e) {
+        e.preventDefault();
+        
+        const payload = {
+            fullName: document.getElementById('fullName').value,
+            email: document.getElementById('email').value,
+            mobile: document.getElementById('mobile').value,
+            password: document.getElementById('password').value,
+            // Shuruat mein file upload processing asaan rakhne k liye hum unka filename database mein bhejenge
+            docFrontFile: document.getElementById('docFront').files[0].name,
+            docBackFile: document.getElementById('docBack').files[0].name,
+            selfieFile: document.getElementById('selfie').files[0].name
+        };
+
+        fetch('/api/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert(data.message);
+            if(data.userId) {
+                // Application submit hote hi user ko message show hojayega
+                alert("Your account state is now: PENDING APPROVAL. Admin will review your documents shortly.");
+            }
+        })
+        .catch(err => alert("Error submitting application"));
+    }
+</script>
+</body>
+</html>

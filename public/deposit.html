@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexbit - Deposit Assets</title>
+    <style>
+        body { background-color: #12161A; color: #FFFFFF; font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        .container { max-width: 500px; margin: 0 auto; background-color: #1E2329; padding: 25px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        h2 { text-align: center; color: #FCD535; }
+        .method-section { margin-bottom: 20px; }
+        .btn-tab { background-color: #2B3139; color: white; border: none; padding: 12px 20px; margin-right: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-active { background-color: #FCD535; color: #12161A; }
+        .address-box { background-color: #2B3139; padding: 15px; border-radius: 5px; word-break: break-all; margin-top: 15px; border: 1px solid #474D57; }
+        .input-group { margin-top: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 14px; color: #EAECEF; }
+        input { width: 93%; padding: 12px; background-color: #2B3139; border: 1px solid #474D57; color: white; border-radius: 5px; }
+        .btn-submit { width: 100%; background-color: #FCD535; color: #12161A; padding: 14px; border: none; border-radius: 5px; font-weight: bold; font-size: 16px; margin-top: 20px; cursor: pointer; }
+        .disabled-box { background-color: #22272E; border: 1px dashed #474D57; padding: 20px; text-align: center; color: #848E9C; border-radius: 5px; margin-top: 15px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Nexbit - Deposit Portal</h2>
+    <div class="method-section">
+        <button class="btn-tab btn-active" onclick="switchTab('crypto')">On-Chain Crypto</button>
+        <button class="btn-tab" onclick="switchTab('bank')">Bank / Local Fiat</button>
+    </div>
+    <div id="crypto-ui">
+        <label>Network</label>
+        <div style="font-weight: bold; color: #FCD535; margin-bottom: 15px;">BNB Smart Chain (BEP20)</div>
+        <label>Deposit Address</label>
+        <div class="address-box"><strong>0x1fc765e63a1e08e9ba4ec138de93f0696377a1b4</strong></div>
+        <div class="input-group">
+            <label>Amount (USDT)</label>
+            <input type="number" id="crypto-amount" placeholder="0.00">
+        </div>
+        <div class="input-group">
+            <label>Transaction Hash / ID (TxID)</label>
+            <input type="text" id="crypto-txhash" placeholder="Enter blockchain transaction receipt string">
+        </div>
+        <button class="btn-submit" onclick="submitCryptoDeposit()">Notify Admin of Deposit</button>
+    </div>
+    <div id="bank-ui" style="display: none;">
+        <div class="disabled-box">
+            <h3>Local Bank Transfer / Mobile Wallet</h3>
+            <p style="color: #FCD535; font-weight: bold;">⚠️ Working in It / Under Maintenance</p>
+            <p>HBL, Meezan, Bank Alfalah, Easypaisa, and JazzCash payment gateways are currently being integrated into Nexbit core.</p>
+        </div>
+    </div>
+</div>
+<script>
+    function switchTab(type) {
+        if(type === 'crypto') {
+            document.getElementById('crypto-ui').style.display = 'block';
+            document.getElementById('bank-ui').style.display = 'none';
+        } else {
+            document.getElementById('crypto-ui').style.display = 'none';
+            document.getElementById('bank-ui').style.display = 'block';
+        }
+    }
+    function submitCryptoDeposit() {
+        const amount = document.getElementById('crypto-amount').value;
+        const txHash = document.getElementById('crypto-txhash').value;
+        if(!amount) return alert("Please enter deposit amount");
+        fetch('/api/deposit/submit', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ userId: 1, amount: amount, txHash: txHash, method: 'On-Chain BSC' })
+        })
+        .then(res => res.json())
+        .then(data => alert(data.message));
+    }
+</script>
+</body>
+</html>

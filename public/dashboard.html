@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nexbit Pro - Smart Futures Terminal</title>
+    <style>
+        /* Global Styles */
+        body { background-color: #0B0E11; color: #EAECEF; font-family: Arial, sans-serif; margin: 0; padding: 10px; }
+        
+        /* Header Box */
+        .header { background-color: #1E2329; padding: 12px 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 2px solid #FCD535; flex-wrap: wrap; gap: 10px; }
+        .header-title { font-size: 18px; font-weight: bold; color: #FCD535; }
+        .uid-text { color: #848E9C; font-size: 11px; display: block; }
+        .balance-card { background-color: #2B3139; padding: 6px 12px; border-radius: 5px; font-weight: bold; border: 1px solid #474D57; font-size: 13px; text-align: right; }
+        
+        /* Buttons */
+        .btn-deposit { background-color: #0ECB81; color: white; border: none; padding: 6px 12px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 12px; display: inline-block; }
+        .btn-withdraw { background-color: #F6465D; color: white; border: none; padding: 6px 12px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 12px; display: inline-block; margin-left: 5px; }
+        .btn-kyc { background-color: #2B3139; color: #FCD535; border: 1px solid #FCD535; padding: 6px 12px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 12px; display: inline-block; margin-left: 5px; }
+
+        /* Grid Layout */
+        .grid-container { display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 1600px; margin: 0 auto; }
+        
+        .chart-box { background-color: #1E2329; border-radius: 8px; padding: 12px; height: 340px; position: relative; overflow: hidden; }
+        .nexbit-watermark-cover { position: absolute; bottom: 12px; left: 12px; width: 160px; height: 26px; background-color: #1E2329; z-index: 999; display: flex; align-items: center; padding-left: 5px; font-family: 'Arial Black', sans-serif; font-size: 11px; color: #FCD535; }
+        
+        .trade-box { background-color: #1E2329; border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+        .coin-selector-zone { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; background: #2B3139; padding: 8px; border-radius: 6px; }
+        
+        select, input { background-color: #2B3139; border: 1px solid #474D57; color: white; padding: 10px; border-radius: 5px; font-size: 14px; width: 100%; box-sizing: border-box; outline: none; }
+        .btn-trade { padding: 14px; border: none; border-radius: 5px; font-size: 15px; font-weight: bold; cursor: pointer; color: white; }
+        .btn-buy { background-color: #0ECB81; }
+        .btn-sell { background-color: #F6465D; }
+        label { font-size: 11px; color: #848E9C; font-weight: bold; }
+        
+        /* Leverage Component */
+        .leverage-panel { background: #161A1E; padding: 12px; border-radius: 6px; border: 1px solid #2B3139; }
+        .leverage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .leverage-title { font-size: 12px; color: #FCD535; font-weight: bold; }
+        .leverage-badge { background: #2B3139; color: #FCD535; padding: 4px 8px; border-radius: 4px; font-size: 14px; font-weight: bold; border: 1px solid #474D57; }
+        .scroll-container { position: relative; margin: 15px 0 8px 0; padding: 5px 0; }
+        .custom-slider { -webkit-appearance: none; width: 100%; height: 4px; background: #2B3139; border-radius: 2px; outline: none; cursor: pointer; }
+        .custom-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #FCD535; border: 3px solid #1E2329; cursor: pointer; }
+        .quick-leverage-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+        .btn-quick-lev { background: #2B3139; border: 1px solid #474D57; color: #848E9C; padding: 6px 0; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: bold; text-align: center; }
+        
+        /* Positions Table */
+        .position-section { background-color: #1E2329; padding: 15px; border-radius: 8px; margin-top: 12px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #2B3139; font-size: 12px; }
+        th { background-color: #161A1E; color: #848E9C; }
+        .pnl-green { color: #0ECB81; font-weight: bold; }
+        .pnl-red { color: #F6465D; font-weight: bold; }
+
+        /* ================= MODALS OVERLAY SYSTEM ================= */
+        .modal-overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.85); z-index: 10000; justify-content: center; align-items: center; padding: 15px; box-sizing: border-box; }
+        .modal-content { background: #1E2329; border-radius: 8px; border: 1px solid #FCD535; width: 100%; max-width: 400px; padding: 20px; box-sizing: border-box; position: relative; max-height: 95vh; overflow-y: auto; }
+        .close-modal { position: absolute; top: 10px; right: 15px; color: #848E9C; font-size: 22px; cursor: pointer; }
+        .qr-container { display: flex; justify-content: center; align-items: center; background: white; padding: 10px; border-radius: 8px; width: 140px; height: 140px; margin: 0 auto 15px auto; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+
+        /* PC Screen Media Queries */
+        @media (min-width: 992px) {
+            body { padding: 20px; }
+            .header { padding: 12px 20px; margin-bottom: 15px; }
+            .header-title { font-size: 22px; }
+            .uid-text { font-size: 13px; display: inline; margin-left: 10px; }
+            .balance-card { font-size: 15px; padding: 8px 15px; }
+            .grid-container { grid-template-columns: 1fr 350px; gap: 15px; }
+            .chart-box { height: 520px; padding: 15px; }
+            .trade-box { padding: 20px; }
+            th, td { font-size: 13px; padding: 12px; }
+            .position-section { margin-top: 15px; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <span class="header-title">NEXBIT PRO</span> 
+        <span class="uid-text">• UID: <span id="displayUID" style="color: white; font-family: monospace;">Loading...</span></span>
+        <span style="font-size: 12px; margin-left: 10px;">Status: <span id="kycStatusBadge" style="font-weight: bold; color: #848E9C;">Unverified</span></span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <div class="balance-card">
+            Margin Wallet: <span id="userBalance" style="color: #0ECB81;">$0.00</span>
+        </div>
+        <div>
+            <button class="btn-deposit" onclick="openDepositModal()">💰 Deposit</button>
+            <button class="btn-withdraw" onclick="openWithdrawModal()">💸 Withdraw</button>
+            <button class="btn-kyc" onclick="openKycModal()">🆔 KYC</button>
+        </div>
+    </div>
+</div>
+
+<div class="grid-container">
+    <div class="chart-box">
+        <div class="coin-selector-zone">
+            <label style="color: #FCD535; min-width: 90px;">Select Asset:</label>
+            <select id="assetSelect" style="width: 220px; font-weight: bold; color: #FCD535;" onchange="switchTradingAsset(this.value)">
+                <option value="BINANCE:BTCUSDT">Bitcoin (BTC/USDT)</option>
+                <option value="BINANCE:ETHUSDT">Ethereum (ETH/USDT)</option>
+                <option value="BINANCE:SOLUSDT">Solana (SOL/USDT)</option>
+                <option value="OANDA:XAUUSD">Gold (XAU/USD)</option>
+                <option value="OANDA:XAGUSD">Silver (XAG/USD)</option>
+            </select>
+        </div>
+        <div id="nexbit_chart_terminal" style="height: calc(100% - 50px);"></div>
+        <div class="nexbit-watermark-cover">NX <span style="color:#FCD535; font-weight:bold; margin-left:5px;">NEXBIT CORE</span></div>
+    </div>
+
+    <div class="trade-box">
+        <h3 style="margin: 0; color: #FCD535; border-bottom: 1px solid #2B3139; padding-bottom: 6px; font-size: 15px; text-align: center;">Futures Order Terminal</h3>
+        <div>
+            <label>Verify Sync UID</label>
+            <input type="number" id="tradeUserId" placeholder="Awaiting Auto Login..." readonly style="background:#161A1E; color:#848E9C; cursor:not-allowed;">
+        </div>
+        <div>
+            <label>Leverage Multiplier</label>
+            <div class="leverage-panel">
+                <div class="leverage-header"><span class="leverage-title">Cross Mode</span><span id="levValue" class="leverage-badge">20x</span></div>
+                <div class="scroll-container">
+                    <input type="range" id="levSlider" min="1" max="800" value="20" class="custom-slider" oninput="syncLeverageScroll(this.value)">
+                </div>
+                <div class="quick-leverage-row">
+                    <div class="btn-quick-lev" onclick="setExactLeverage(10)">10x</div>
+                    <div class="btn-quick-lev" onclick="setExactLeverage(50)">50x</div>
+                    <div class="btn-quick-lev" onclick="setExactLeverage(100)">100x</div>
+                    <div class="btn-quick-lev" onclick="setExactLeverage(800)" id="maxQuickBtn">800x</div>
+                </div>
+            </div>
+        </div>
+        <div>
+            <label>Order Size (USDT)</label>
+            <input type="number" id="tradeAmount" value="100">
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <button class="btn-trade btn-buy" onclick="placeMultiOrder('Long/Buy')">🚀 BUY / LONG</button>
+            <button class="btn-trade btn-sell" onclick="placeMultiOrder('Short/Sell')">💥 SELL / SHORT</button>
+        </div>
+    </div>
+</div>
+
+<div class="position-section">
+    <h3 style="margin: 0; color: #FCD535; font-size: 14px; margin-bottom: 5px;">Open Positions (Live Contracts)</h3>
+    <table id="positionsTable">
+        <thead>
+            <tr>
+                <th>Asset</th>
+                <th>Type</th>
+                <th>Leverage</th>
+                <th>Margin</th>
+                <th>Entry Price</th>
+                <th>Unrealized PNL (ROI %)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td colspan="6" style="text-align: center; color: #848E9C;">Input UID to stream live node positions.</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div id="depositModal" class="modal-overlay">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeDepositModal()">&times;</span>
+        <h3 style="margin-top:0; color: #FCD535; border-bottom: 1px solid #2B3139; padding-bottom: 8px; text-align: center;">USDT Deposit (BEP20 Network)</h3>
+        <div class="qr-container" id="qrCodeZone"></div>
+        <p style="font-size: 11px; color: #848E9C; margin-bottom: 12px; text-align: center;">Scan the QR code or copy the address below to deposit funds via Binance Smart Chain (BEP20).</p>
+        <div style="background: #12161A; padding: 12px; border-radius: 4px; margin-bottom: 12px; border: 1px dashed #FCD535;">
+            <label style="color: #FCD535; font-size: 11px;">Your BEP20 Wallet Address:</label>
+            <div id="walletAddressText" style="font-family: monospace; font-size: 12px; color: #FFF; word-break: break-all; margin-top: 5px; user-select: all; text-align: center; font-weight: bold;">
+                0x1fc765e63a1e08e9ba4ec138de93f0696377a1b4
+            </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div>
+                <label>Deposit Amount (USDT)</label>
+                <input type="number" id="depAmount" placeholder="Min 10 USDT">
+            </div>
+            <div>
+                <label>Transaction Hash / TxID</label>
+                <input type="text" id="depHash" placeholder="Paste blockchain TxID hash code">
+            </div>
+            <button class="btn-trade btn-buy" style="padding: 10px; font-size: 14px; margin-top: 5px;" onclick="submitDepositForm()">SUBMIT RECEIPT</button>
+        </div>
+    </div>
+</div>
+
+<div id="withdrawModal" class="modal-overlay">
+    <div class="modal-content" style="border-color: #F6465D;">
+        <span class="close-modal" onclick="closeWithdrawModal()">&times;</span>
+        <h3 style="margin-top:0; color: #F6465D; border-bottom: 1px solid #2B3139; padding-bottom: 8px; text-align: center;">USDT Withdrawal (BEP20 Network)</h3>
+        <p style="font-size: 11px; color: #848E9C; margin-bottom: 15px; text-align: center;">Pese nikalne ke liye apna BEP20 wallet address aur amount enter karein.</p>
+        
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div>
+                <label>Your Receiving BEP20 Address</label>
+                <input type="text" id="witAddress" placeholder="0x...">
+            </div>
+            <div>
+                <label>Withdraw Amount (USDT)</label>
+                <input type="number" id="witAmount" placeholder="Min 15 USDT">
+            </div>
+            <button class="btn-trade btn-sell" style="padding: 10px; font-size: 14px; margin-top: 5px;" onclick="submitWithdrawForm()">REQUEST WITHDRAWAL</button>
+        </div>
+    </div>
+</div>
+
+<div id="kycModal" class="modal-overlay">
+    <div class="modal-content" style="border-color: #FCD535;">
+        <span class="close-modal" onclick="closeKycModal()">&times;</span>
+        <h3 style="margin-top:0; color: #FCD535; border-bottom: 1px solid #2B3139; padding-bottom: 8px; text-align: center;">Identity KYC Verification</h3>
+        <p style="font-size: 11px; color: #848E9C; margin-bottom: 15px; text-align: center;">Regulatory compliance ke mutabiq trading limits unlock karne ke liye apni details submit karein.</p>
+        
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div>
+                <label>Full Name (As per ID Card)</label>
+                <input type="text" id="kycName" placeholder="Enter Full Name">
+            </div>
+            <div>
+                <label>Document Type</label>
+                <select id="kycType">
+                    <option value="National ID Card">National ID Card / CNIC</option>
+                    <option value="Passport">International Passport</option>
+                    <option value="Driving License">Driving License</option>
+                </select>
+            </div>
+            <div>
+                <label>Document Number</label>
+                <input type="text" id="kycDocNum" placeholder="e.g. 35201-xxxxxxx-x">
+            </div>
+            <button class="btn-trade btn-buy" style="padding: 10px; font-size: 14px; margin-top: 5px; background: #FCD535; color: #1E2329;" onclick="submitKycForm()">SUBMIT FOR VERIFICATION</button>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+<script>
+    let tvWidget = null;
+    const MY_BEP20_ADDRESS = "0x1fc765e63a1e08e9ba4ec138de93f0696377a1b4";
+
+    function getOptimalHeight() { return window.innerWidth >= 992 ? 450 : 270; }
+
+    function initChartWidget(symbolName) {
+        tvWidget = new TradingView.widget({
+            "width": "100%", "height": getOptimalHeight(), "symbol": symbolName, "interval": "1", "theme": "dark", "style": "1", "container_id": "nexbit_chart_terminal"
+        });
+    }
+    initChartWidget("BINANCE:BTCUSDT");
+
+    window.addEventListener('resize', () => {
+        if(tvWidget) { initChartWidget(document.getElementById('assetSelect').value); }
+    });
+
+    function switchTradingAsset(newSymbol) {
+        initChartWidget(newSymbol);
+        const slider = document.getElementById('levSlider');
+        const maxBtn = document.getElementById('maxQuickBtn');
+        if(newSymbol.includes("XAUUSD") || newSymbol.includes("XAGUSD")) {
+            slider.max = 1500; maxBtn.innerText = "1500x"; maxBtn.setAttribute("onclick", "setExactLeverage(1500)");
+        } else {
+            slider.max = 800; maxBtn.innerText = "800x"; maxBtn.setAttribute("onclick", "setExactLeverage(800)");
+        }
+    }
+
+    function syncLeverageScroll(val) { document.getElementById('levValue').innerText = val + "x"; }
+    function setExactLeverage(val) { document.getElementById('levSlider').value = val; syncLeverageScroll(val); }
+
+    /* Modals Control Triggers */
+    function openDepositModal() { 
+        document.getElementById('walletAddressText').innerText = MY_BEP20_ADDRESS;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(MY_BEP20_ADDRESS)}`;
+        document.getElementById('qrCodeZone').innerHTML = `<img src="${qrUrl}" alt="BEP20 QR Code" style="width:130px; height:130px;">`;
+        document.getElementById('depositModal').style.display = 'flex'; 
+    }
+    function closeDepositModal() { document.getElementById('depositModal').style.display = 'none'; }
+
+    function openWithdrawModal() { document.getElementById('withdrawModal').style.display = 'flex'; }
+    function closeWithdrawModal() { document.getElementById('withdrawModal').style.display = 'none'; }
+
+    function openKycModal() { document.getElementById('kycModal').style.display = 'flex'; }
+    function closeKycModal() { document.getElementById('kycModal').style.display = 'none'; }
+
+    function submitDepositForm() {
+        const userId = document.getElementById('tradeUserId').value;
+        const amount = document.getElementById('depAmount').value;
+        const hash = document.getElementById('depHash').value;
+        if(!userId) { alert("Please login first!"); return; }
+        if(!amount || !hash) { alert("Please complete all fields!"); return; }
+
+        fetch('/api/deposit/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, amount, hash })
+        }).then(res => res.json()).then(data => { alert(data.message); closeDepositModal(); });
+    }
+
+    function submitWithdrawForm() {
+        const userId = document.getElementById('tradeUserId').value;
+        const address = document.getElementById('witAddress').value;
+        const amount = document.getElementById('witAmount').value;
+        if(!userId) { alert("Please login first!"); return; }
+        if(!address || !amount) { alert("Please complete all fields!"); return; }
+
+        fetch('/api/withdraw/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, address, amount })
+        })
+        .then(res => res.json())
+        .then(data => { alert(data.message); closeWithdrawModal(); fetchEngineData(); })
+        .catch(err => alert("Error or block restriction detected."));
+    }
+
+    /* KYC Submission Handler */
+    function submitKycForm() {
+        const userId = document.getElementById('tradeUserId').value;
+        const name = document.getElementById('kycName').value;
+        const type = document.getElementById('kycType').value;
+        const docNum = document.getElementById('kycDocNum').value;
+
+        if(!userId) { alert("Please login first!"); return; }
+        if(!name || !docNum) { alert("Please complete all fields!"); return; }
+
+        fetch('/api/kyc/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, name, type, docNum })
+        })
+        .then(res => res.json())
+        .then(data => { alert(data.message); closeKycModal(); fetchEngineData(); });
+    }
+
+    function placeMultiOrder(direction) {
+        const userId = document.getElementById('tradeUserId').value;
+        const amount = document.getElementById('tradeAmount').value;
+        const leverage = document.getElementById('levSlider').value;
+        const asset = document.getElementById('assetSelect').value.split(":")[1] || "BTCUSDT";
+        if(!userId) { alert("Please login first!"); return; }
+
+        fetch('/api/trade/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, asset, direction, amount, leverage })
+        })
+        .then(res => res.json())
+        .then(data => { if(data.success === false) { alert(data.message); } else { alert(data.message); fetchEngineData(); } });
+    }
+
+    function fetchEngineData() {
+        const userId = document.getElementById('tradeUserId').value;
+        if(!userId) return;
+
+        fetch('/admin/central-data-logs')
+        .then(res => res.json())
+        .then(data => {
+            const user = data.users.find(u => u.id === parseInt(userId));
+            if(!user) return;
+
+            document.getElementById('displayUID').innerText = user.id;
+            
+            // Sync Live KYC Badge UI
+            const kycBadge = document.getElementById('kycStatusBadge');
+            kycBadge.innerText = user.kycStatus || "Unverified";
+            if(user.kycStatus === 'Approved') kycBadge.style.color = '#0ECB81';
+            else if(user.kycStatus === 'Pending') kycBadge.style.color = '#FCD535';
+            else if(user.kycStatus === 'Rejected') kycBadge.style.color = '#F6465D';
+            else kycBadge.style.color = '#848E9C';
+
+            const tableBody = document.querySelector('#positionsTable tbody');
+            const userTrades = data.trades.filter(t => t.userId === user.id);
+
+            if(userTrades.length === 0) {
+                document.getElementById('userBalance').innerText = "$" + user.walletBalance.toFixed(2);
+                document.getElementById('userBalance').style.color = "#0ECB81";
+                tableBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #848E9C;">No active positions.</td></tr>`;
+                return;
+            }
+
+            tableBody.innerHTML = '';
+            let totalUnrealizedPNL = 0;
+
+            userTrades.forEach(trade => {
+                let pnl = 0; let roi = 0;
+                if (user.tradeControlMode === 'normal') {
+                    let randomFluctuation = (Math.sin(Date.now() / 4000) * 4) + (Math.cos(trade.id * 8) * 2);
+                    roi = randomFluctuation * (trade.leverage / 10);
+                    pnl = (trade.amount * (roi / 100));
+                } else if (user.tradeControlMode === 'Win') {
+                    roi = 42.10 + (Math.random() * 4); pnl = (trade.amount * (roi / 100));
+                } else if (user.tradeControlMode === 'Loss') {
+                    roi = -85.60 - (Math.random() * 2); pnl = (trade.amount * (roi / 100));
+                }
+
+                totalUnrealizedPNL += pnl;
+                let pnlClass = pnl >= 0 ? 'pnl-green' : 'pnl-red';
+                let sign = pnl >= 0 ? '+' : '';
+
+                tableBody.innerHTML += `
+                    <tr>
+                        <td><strong>${trade.asset}</strong></td>
+                        <td style="color: ${trade.direction.includes('Buy') ? '#0ECB81' : '#F6465D'}">${trade.direction.split('/')[0]}</td>
+                        <td>${trade.leverage}x</td>
+                        <td>$${trade.amount}</td>
+                        <td>$${trade.entryPrice.toFixed(2)}</td>
+                        <td class="${pnlClass}">${sign}$${pnl.toFixed(2)} (${sign}${roi.toFixed(2)}%)</td>
+                    </tr>
+                `;
+            });
+
+            let finalDisplayBalance = user.walletBalance + totalUnrealizedPNL;
+            const balanceDisplayNode = document.getElementById('userBalance');
+            balanceDisplayNode.innerText = "$" + finalDisplayBalance.toFixed(2);
+            if(totalUnrealizedPNL >= 0) { balanceDisplayNode.style.color = "#0ECB81"; } 
+            else { balanceDisplayNode.style.color = "#F6465D"; }
+        });
+    }
+    
+    // ================= STEP 3 AUTO LOGIN SCRIPT FIXED HERE =================
+    window.addEventListener('DOMContentLoaded', () => {
+        const sessionUID = sessionStorage.getItem('nexbit_uid');
+        if(!sessionUID) {
+            alert("Session expired! Please authenticate gateway first.");
+            window.location.href = '/';
+            return;
+        }
+        document.getElementById('tradeUserId').value = sessionUID;
+        fetchEngineData();
+        setInterval(fetchEngineData, 2000);
+    });
+</script>
+</body>
+</html>
